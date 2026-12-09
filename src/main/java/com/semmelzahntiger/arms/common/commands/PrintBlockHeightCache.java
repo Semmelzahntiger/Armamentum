@@ -14,7 +14,7 @@ import java.util.Collection;
 public class PrintBlockHeightCache implements Command {
     @Override
     public String getCommandName() {
-        return "printblockheightcache";
+        return "printcolumnheightcache";
     }
 
     @Override

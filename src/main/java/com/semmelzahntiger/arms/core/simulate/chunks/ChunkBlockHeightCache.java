@@ -2,7 +2,7 @@ package com.semmelzahntiger.arms.core.simulate.chunks;
 
 import com.semmelzahntiger.arms.helper.Constants;
 import com.semmelzahntiger.arms.helper.LRUCappedMap;
-import com.semmelzahntiger.arms.helper.MiscUtil;
+import util.Temporary;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
@@ -15,15 +15,15 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import util.LogUtil;
+import util.WorkInProgress;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 // Level 2 Cache of the Simulation System. Checks each individual column in the chunk if the shell is below that
+@WorkInProgress
 public class ChunkBlockHeightCache {
     public static final int DATA_VER = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
 
@@ -80,6 +80,9 @@ public class ChunkBlockHeightCache {
             cache.put(cacheData.pos, cacheData.heightData);
         }
     }
+
+
+    @Temporary
     public int getProcessesInQueue() {
         return cacheQueue.size();
     }

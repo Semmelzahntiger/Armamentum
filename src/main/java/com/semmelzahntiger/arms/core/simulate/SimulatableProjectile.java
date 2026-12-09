@@ -4,7 +4,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import util.WorkInProgress;
 
+@WorkInProgress
 public interface SimulatableProjectile<T extends Entity> {
     default @NotNull SimulatedProjectile getSimulatedProjectile(T entity, CompoundTag compoundTag) {
         return new SimulatedProjectile(compoundTag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 0.99f);

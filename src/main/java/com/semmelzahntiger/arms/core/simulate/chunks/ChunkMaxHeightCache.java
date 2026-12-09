@@ -10,6 +10,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import util.WorkInProgress;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -18,6 +19,7 @@ import java.util.Map;
 import static com.semmelzahntiger.arms.helper.Constants.UNINITIALIZED;
 
 // Level 1 Cache of the Simulation System. Checks if the Shell is below the highest point in the Chunk
+@WorkInProgress
 public class ChunkMaxHeightCache {
     private static final Map<ServerLevel, ChunkMaxHeightCache> SERVER_CACHE = new HashMap<>();
     private final ServerLevel level;

@@ -12,6 +12,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import util.LogUtil;
+import util.WorkInProgress;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -21,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Manages Projectile Simulation so they still fly outside loaded Chunks.
  */
+@WorkInProgress
 public class SimulationManager extends SavedData {
     public static final String SAVED_DATA_ID = "simulation_manager";
 

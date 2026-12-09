@@ -7,10 +7,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
+import util.WorkInProgress;
 
 /**
  * Generic Base Class for any Simulated Projectile
  */
+@WorkInProgress
 public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
     private boolean reassemble = false;
     private CompoundTag tag;
