@@ -1,5 +1,6 @@
 import com.semmelzahntiger.arms.helper.TraversalHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Assert;
 import org.junit.Test;
@@ -35,5 +36,12 @@ public class MathTest {
                 new BlockPos(2, 1, 2),
                 new BlockPos(2, 1, 3)
         ), pos);
+    }
+    @Test
+    public void testChunkTraversal() {
+        Vec3 origin = new Vec3(0,0,0);
+        Vec3 dest = new Vec3(64,10,16);
+        Set<ChunkPos> pos = TraversalHelper.performChunkTraversal(origin, dest);
+        System.out.println(pos);
     }
 }
