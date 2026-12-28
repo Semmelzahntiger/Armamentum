@@ -1,5 +1,6 @@
 package com.semmelzahntiger.arms.core.simulate;
 
+import com.semmelzahntiger.arms.core.simulate.chunks.ChunkBlockCache;
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkBlockHeightCache;
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkMaxHeightCache;
 import net.minecraft.network.chat.Component;
@@ -78,6 +79,7 @@ public class SimulateEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         ChunkBlockHeightCache.clearCache();
         ChunkMaxHeightCache.clearCache();
-        LogUtil.getLogger().info("Server Stopped! Clearing Caches...");
+        ChunkBlockCache.clearCache();
+        LogUtil.getLogger().info("Server Stopped! Clearing Chunk Caches...");
     }
 }

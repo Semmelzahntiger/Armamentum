@@ -11,6 +11,9 @@ import com.semmelzahntiger.arms.common.register.ItemRegister;
 import com.semmelzahntiger.arms.common.register.SoundRegister;
 import com.semmelzahntiger.arms.core.misc.InstanceEventDistributor;
 import com.semmelzahntiger.arms.core.simulate.SimulateEvents;
+import com.semmelzahntiger.arms.core.simulate.chunks.SolidTable;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import util.DevAnnotationReporter;
 import util.Temporary;
 import net.neoforged.fml.ModList;
@@ -36,16 +39,26 @@ public class Arms {
         DevAnnotationReporter.logWorkInProgress("arms");
         DevAnnotationReporter.logTemporary("arms");
         InstanceEventDistributor.subscribe(GAME_BUS);
+
         GAME_BUS.register(ClientEventListeners.class);
         GAME_BUS.register(ServerTaskScheduler.class);
         GAME_BUS.register(SimulateEvents.class);
         GAME_BUS.register(CommandEvents.class);
+
         modEventBus.register(RenderRegistrationEvents.class);
+        modEventBus.addListener(Arms::onFMLSetup);
+
         EntityDataSerializerRegister.ENTITY_DATA_SERIALIZER_REGISTER.register(modEventBus);
         EntityRegister.ENTITY_REGISTER.register(modEventBus);
         BlockRegister.BLOCK_REGISTER.register(modEventBus);
         BlockEntityRegister.BLOCK_ENTITY_REGISTER.register(modEventBus);
         ItemRegister.ITEM_REGISTER.register(modEventBus);
         SoundRegister.SOUND_EVENTS.register(modEventBus);
+
+    }
+
+    @SubscribeEvent
+    public static void onFMLSetup(FMLCommonSetupEvent event) {
+        SolidTable.build();
     }
 }

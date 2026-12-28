@@ -31,6 +31,7 @@ public class ChunkMaxHeightCache {
     }
     public short getHighestSectionCoordinateOfChunk(int chunkX, int chunkZ) {
         LevelChunk chunk = level.getChunkSource().getChunkNow(1,2);
+        // Is chunk in mem or not?
         if(chunk == null) {
             return sectionHeights.get(ChunkPos.asLong(chunkX, chunkZ));
         }
