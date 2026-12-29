@@ -2,6 +2,7 @@ package com.semmelzahntiger.arms.core.simulate;
 
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkBlockCache;
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkBlockHeightCache;
+import com.semmelzahntiger.arms.core.simulate.chunks.ChunkDiskReader;
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkMaxHeightCache;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -44,6 +45,14 @@ public class SimulateEvents {
 //        manager.addSimulatedProjectile(entityUUID, simulatedProjectile);
     }
     @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        ChunkAccess chunk = event.getChunk();
+        if(!(chunk.getLevel() instanceof ServerLevel serverLevel) || !(chunk instanceof LevelChunk levelChunk)) {
+            return;
+        }
+        ChunkDiskReader.getReader(serverLevel).onChunkChanged(levelChunk.getPos());
+    }
+    @SubscribeEvent
     public static void onChunkUnload(ChunkEvent.Unload event) {
         ChunkAccess chunk = event.getChunk();
         Level level = chunk.getLevel();
@@ -57,6 +66,9 @@ public class SimulateEvents {
         chunkMaxHeightCache.cacheFromLoadedChunk(levelChunk);
         ChunkBlockHeightCache chunkBlockHeightCache = ChunkBlockHeightCache.getCache(serverLevel);
         chunkBlockHeightCache.cacheFromLoadedChunk(levelChunk);
+        ChunkBlockCache chunkBlockCache = ChunkBlockCache.getCache(serverLevel);
+        chunkBlockCache.cacheFromLoadedChunk(levelChunk);
+        ChunkDiskReader.getReader(serverLevel).onChunkChanged(levelChunk.getPos());
     }
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Pre event) {
@@ -66,6 +78,7 @@ public class SimulateEvents {
         }
         ChunkBlockHeightCache chunkBlockHeightCache = ChunkBlockHeightCache.getCache(serverLevel);
         chunkBlockHeightCache.tickProcessQueue();
+        ChunkDiskReader.getReader(serverLevel).tickProcessQueue();
 //        SimulationManager manager = serverLevel.getDataStorage().get(SimulationManager.FACTORY, SimulationManager.SAVED_DATA_ID);
 //        if(manager == null) {
 //            ResourceKey<Level> key = level.dimension();
@@ -80,6 +93,7 @@ public class SimulateEvents {
         ChunkBlockHeightCache.clearCache();
         ChunkMaxHeightCache.clearCache();
         ChunkBlockCache.clearCache();
+        ChunkDiskReader.clearReaders();
         LogUtil.getLogger().info("Server Stopped! Clearing Chunk Caches...");
     }
 }

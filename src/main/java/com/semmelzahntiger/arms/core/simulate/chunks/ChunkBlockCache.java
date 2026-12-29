@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.util.SimpleBitStorage;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -32,6 +33,10 @@ public class ChunkBlockCache {
     }
     public void cacheFromLoadedChunk(LevelChunk chunk) {
         cache.put(chunk.getPos(), CachedChunk.of(chunk));
+    }
+
+    public void cacheChunk(ChunkPos pos, CachedChunk chunk) {
+        cache.put(pos, chunk);
     }
 
     @Nullable
@@ -76,6 +81,12 @@ public class ChunkBlockCache {
             }
             return new CachedChunk(chunk.getMinSection(), cached);
         }
+        /**
+         * @param sections One entry per section, bottom to top. The chunk takes ownership of the array.
+         */
+        public static CachedChunk of(int minSectionY, CachedSection[] sections) {
+            return new CachedChunk(minSectionY, sections);
+        }
         public boolean isSolid(int x, int y, int z) {
             int index = (y >> 4) - minSectionY;
             if (index < 0 || index >= sections.length) return false;
@@ -118,26 +129,56 @@ public class ChunkBlockCache {
             if (!section.maybeHas(SolidTable::isSolid))        return EMPTY;
             if (!section.maybeHas(s -> !SolidTable.isSolid(s))) return FULL;
 
+            // Not PalettedContainer.getAll: that visits each distinct state once, not each block
             long[] bits = new long[64];
-            int[] i = {0};
-            int[] solidCount = {0};
-            BlockState[] last = {null};
-            boolean[] lastSolid = {false};
-
-            section.getStates().getAll(state -> {
-                if (state != last[0]) {
-                    last[0] = state;
-                    lastSolid[0] = SolidTable.isSolid(state);
+            int solidCount = 0;
+            BlockState last = null;
+            boolean lastSolid = false;
+            for (int i = 0; i < 4096; i++) {
+                BlockState state = section.getBlockState(i & 15, i >> 8, (i >> 4) & 15);
+                if (state != last) {
+                    last = state;
+                    lastSolid = SolidTable.isSolid(state);
                 }
-                if (lastSolid[0]) {
-                    bits[i[0] >>> 6] |= 1L << (i[0] & 63);
-                    solidCount[0]++;
+                if (lastSolid) {
+                    bits[i >>> 6] |= 1L << (i & 63);
+                    solidCount++;
                 }
-                i[0]++;
-            });
+            }
 
-            if (solidCount[0] == 0)    return EMPTY;
-            if (solidCount[0] == 4096) return FULL;
+            if (solidCount == 0)    return EMPTY;
+            if (solidCount == 4096) return FULL;
+            return new CachedSection(bits);
+        }
+
+        /**
+         * Builds a section from its saved form. Touches no live data, safe on any thread.
+         * @param paletteSolid Solidity of each palette entry
+         * @param data Packed palette indices, null if the whole section is a single state
+         * @throws RuntimeException if the data doesn't fit the palette
+         */
+        public static CachedSection of(boolean[] paletteSolid, @Nullable long[] data) {
+            if (paletteSolid.length == 0) throw new IllegalArgumentException("Section has an empty palette");
+            if (paletteSolid.length == 1) return paletteSolid[0] ? FULL : EMPTY;
+            if (data == null) {
+                throw new IllegalArgumentException("Section has " + paletteSolid.length + " palette entries but no data");
+            }
+
+            int bitsPerEntry = Math.max(4, Mth.ceillog2(paletteSolid.length));
+            int[] paletteIndices = new int[4096];
+            new SimpleBitStorage(bitsPerEntry, 4096, data).unpack(paletteIndices);
+
+            long[] bits = new long[64];
+            int solidCount = 0;
+            for (int i = 0; i < 4096; i++) {
+                if (paletteSolid[paletteIndices[i]]) {
+                    bits[i >>> 6] |= 1L << (i & 63);
+                    solidCount++;
+                }
+            }
+
+            if (solidCount == 0)    return EMPTY;
+            if (solidCount == 4096) return FULL;
             return new CachedSection(bits);
         }
 

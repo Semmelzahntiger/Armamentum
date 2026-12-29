@@ -1,6 +1,7 @@
 package com.semmelzahntiger.arms.helper;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
@@ -58,38 +59,48 @@ public class TraversalHelper {
         }
         return intersected;
     }
+    /**
+     * All chunks the path passes through, in flight order. Same principle as the voxel traversal, but in 2D and with
+     * chunks as cells: always step over the chunk border that the path reaches first.
+     */
     public static Set<ChunkPos> performChunkTraversal(Vec3 origin, Vec3 dest) {
         Set<ChunkPos> visited = new LinkedHashSet<>();
-        ChunkPos originChunk = new ChunkPos(MiscUtil.toBlockPos(origin));
-        ChunkPos destChunk = new ChunkPos(MiscUtil.toBlockPos(dest));
-        visited.add(originChunk);
 
-        int origX = originChunk.x;
-        int origZ = originChunk.z;
-        int destX = destChunk.x;
-        int destZ = destChunk.z;
+        int x = Mth.floor(origin.x) >> 4;
+        int z = Mth.floor(origin.z) >> 4;
+        int endX = Mth.floor(dest.x) >> 4;
+        int endZ = Mth.floor(dest.z) >> 4;
 
-        int nx = Math.abs(destX - origX);
-        int nz = Math.abs(destZ - origZ);
-        int stepX = Integer.signum(destX - origX);
-        int stepZ = Integer.signum(destZ - origZ);
+        double dx = dest.x - origin.x;
+        double dz = dest.z - origin.z;
 
-        int x = origX, z = origZ;
+        int stepX = dx > 0 ? 1 : -1;
+        int stepZ = dz > 0 ? 1 : -1;
+
+        // Path fraction (0 = origin, 1 = dest) needed to cross one whole chunk
+        double tDeltaX = dx != 0 ? Math.abs(16.0 / dx) : Double.POSITIVE_INFINITY;
+        double tDeltaZ = dz != 0 ? Math.abs(16.0 / dz) : Double.POSITIVE_INFINITY;
+
+        // Path fraction at which the next chunk border is reached. Depends on where in the chunk the path starts
+        double tMaxX = dx > 0 ? ((x + 1) * 16.0 - origin.x) / dx
+                : dx < 0 ? (x * 16.0 - origin.x) / dx
+                : Double.POSITIVE_INFINITY;
+        double tMaxZ = dz > 0 ? ((z + 1) * 16.0 - origin.z) / dz
+                : dz < 0 ? (z * 16.0 - origin.z) / dz
+                : Double.POSITIVE_INFINITY;
+
         visited.add(new ChunkPos(x, z));
-
-        for (int ix = 0, iz = 0; ix < nx || iz < nz; ) {
-            long decision = (1L + 2L * ix) * nz - (1L + 2L * iz) * nx;
-            if (decision < 0) {
-                x += stepX; ix++;
-            } else if (decision > 0) {
-                z += stepZ; iz++;
+        while (x != endX || z != endZ) {
+            // Never step past the end on one axis, so rounding errors can't make it miss the destination
+            if (z == endZ || (x != endX && tMaxX < tMaxZ)) {
+                x += stepX;
+                tMaxX += tDeltaX;
             } else {
-                x += stepX; z += stepZ; ix++; iz++;
+                z += stepZ;
+                tMaxZ += tDeltaZ;
             }
             visited.add(new ChunkPos(x, z));
         }
-        visited.add(destChunk);
-
         return visited;
     }
 }

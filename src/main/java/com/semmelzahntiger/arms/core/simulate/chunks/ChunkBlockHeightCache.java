@@ -48,6 +48,17 @@ public class ChunkBlockHeightCache {
         cache.put(chunk.getPos(), heights);
     }
 
+    /**
+     * @param heights 256 exclusive column bounds, index x + z * 16. The cache takes ownership of the array.
+     */
+    public void cacheHeights(ChunkPos pos, short[] heights) {
+        cache.put(pos, heights);
+    }
+
+    public void remove(ChunkPos pos) {
+        cache.remove(pos);
+    }
+
     public void cacheChunkHeights(ChunkPos pos) {
         final int minY = level.getMinBuildHeight();
         final int bits = Mth.ceillog2(level.getHeight() + 1);

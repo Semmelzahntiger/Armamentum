@@ -1,10 +1,10 @@
 package com.semmelzahntiger.arms.core.simulate.chunks;
 
 import com.semmelzahntiger.arms.helper.Constants;
-import com.semmelzahntiger.arms.helper.MiscUtil;
 import it.unimi.dsi.fastutil.longs.Long2ShortOpenHashMap;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -30,7 +30,7 @@ public class ChunkMaxHeightCache {
         sectionHeights.defaultReturnValue(UNINITIALIZED);
     }
     public short getHighestSectionCoordinateOfChunk(int chunkX, int chunkZ) {
-        LevelChunk chunk = level.getChunkSource().getChunkNow(1,2);
+        LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
         // Is chunk in mem or not?
         if(chunk == null) {
             return sectionHeights.get(ChunkPos.asLong(chunkX, chunkZ));
@@ -49,6 +49,12 @@ public class ChunkMaxHeightCache {
         }
         sectionHeights.put(chunk.getPos().toLong(), (short) maxHeight);
     }
+    /**
+     * @param maxHeight Exclusive upper bound of the chunk (highest block + 1)
+     */
+    public void cacheMaxHeight(ChunkPos pos, int maxHeight) {
+        sectionHeights.put(pos.toLong(), (short) maxHeight);
+    }
     public static @NotNull ChunkMaxHeightCache getCache(ServerLevel level) {
         return SERVER_CACHE.computeIfAbsent(level, k -> new ChunkMaxHeightCache(level));
     }
@@ -59,17 +65,19 @@ public class ChunkMaxHeightCache {
         SERVER_CACHE.clear();
     }
     public SimulatedCollisionResult testForCollision(Vec3 pos) {
-        ChunkPos chunkPos = new ChunkPos(MiscUtil.toBlockPos(pos));
-        short highestSectionHeight = getHighestSectionCoordinateOfChunk(chunkPos.x, chunkPos.z);
+        // Floor, don't cast: (int) -0.5 is 0, which would be the wrong chunk
+        int chunkX = Mth.floor(pos.x) >> 4;
+        int chunkZ = Mth.floor(pos.z) >> 4;
+        short highestSectionHeight = getHighestSectionCoordinateOfChunk(chunkX, chunkZ);
         SimulatedCollisionResult collisionResult;
         if(highestSectionHeight == Constants.UNINITIALIZED) {
             collisionResult = SimulatedCollisionResult.UNKNOWN;
         }
-        else if(highestSectionHeight > (int) pos.y) {
-            collisionResult = SimulatedCollisionResult.MISS;
+        else if(pos.y < highestSectionHeight) {
+            collisionResult = SimulatedCollisionResult.HIT;
         }
         else {
-            collisionResult = SimulatedCollisionResult.HIT;
+            collisionResult = SimulatedCollisionResult.MISS;
         }
         return collisionResult;
     }

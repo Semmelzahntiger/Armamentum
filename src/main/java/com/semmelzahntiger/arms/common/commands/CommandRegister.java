@@ -20,5 +20,8 @@ public class CommandRegister {
     static {
         registerCommand(new PrintMaxHeightCache());
         registerCommand(new PrintBlockHeightCache());
+        registerCommand(new CheckCollision());
+        registerCommand(new CheckRayCollision());
+        registerCommand(new PrintChunkTraversal());
     }
 }
