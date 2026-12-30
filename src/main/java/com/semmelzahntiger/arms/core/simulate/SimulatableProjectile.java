@@ -9,7 +9,7 @@ import util.WorkInProgress;
 @WorkInProgress
 public interface SimulatableProjectile<T extends Entity> {
     default @NotNull SimulatedProjectile getSimulatedProjectile(T entity, CompoundTag compoundTag) {
-        return new SimulatedProjectile(compoundTag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 0.99f);
+        return new SimulatedProjectile(compoundTag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 0.99f,2);
     }
     @Nullable
     static SimulatedProjectile getDefaultSimulatedProjectile(Entity entity) {
@@ -18,6 +18,6 @@ public interface SimulatableProjectile<T extends Entity> {
         if(!success) {
             return null;
         }
-        return new SimulatedProjectile(tag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 0.99f);
+        return new SimulatedProjectile(tag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 0.99f,2);
     }
 }

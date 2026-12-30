@@ -2,7 +2,6 @@ package com.semmelzahntiger.arms.core.simulate.chunks;
 
 import com.semmelzahntiger.arms.helper.LRUCappedMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.SimpleBitStorage;
@@ -45,11 +44,14 @@ public class ChunkBlockCache {
         return cache.get(pos);
     }
 
-    public SimulatedCollisionResult testForCollision(Vec3 position) {
-        int bx = Mth.floor(position.x), by = Mth.floor(position.y), bz = Mth.floor(position.z);
-        CachedChunk chunk = cache.get(new ChunkPos(SectionPos.blockToSectionCoord(bx), SectionPos.blockToSectionCoord(bz)));
+    public SimulatedCollisionResult testForCollision(BlockPos position) {
+        CachedChunk chunk = cache.get(new ChunkPos(position));
         if (chunk == null) return SimulatedCollisionResult.UNKNOWN;
-        return chunk.isSolid(bx, by, bz) ? SimulatedCollisionResult.HIT : SimulatedCollisionResult.MISS;
+        return chunk.isSolid(position) ? SimulatedCollisionResult.HIT : SimulatedCollisionResult.MISS;
+    }
+
+    public SimulatedCollisionResult testForCollision(Vec3 position) {
+        return testForCollision(BlockPos.containing(position));
     }
 
     /**

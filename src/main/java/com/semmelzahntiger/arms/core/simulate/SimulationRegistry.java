@@ -1,5 +1,6 @@
 package com.semmelzahntiger.arms.core.simulate;
 
+import com.semmelzahntiger.arms.Arms;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
@@ -10,10 +11,21 @@ public class SimulationRegistry {
     private static final Map<ResourceLocation, Supplier<? extends SimulatedProjectile>> registry = new HashMap<>();
     private static final Map<Class<?>, ResourceLocation> classRegistry = new HashMap<>();
 
+    static {
+        register(ResourceLocation.fromNamespaceAndPath(Arms.MODID, "default"), SimulatedProjectile::new);
+    }
+
     public static <T extends SimulatedProjectile> void register(ResourceLocation location, Supplier<T> supplier) {
         registry.put(location, supplier);
         T instance = supplier.get();
         classRegistry.put(instance.getClass(), location);
+    }
+
+    public static boolean isRegistered(ResourceLocation location) {
+        return registry.containsKey(location);
+    }
+    public static boolean isRegistered(Class<?> simulationClass) {
+        return classRegistry.containsKey(simulationClass);
     }
 
     public static SimulatedProjectile getSimulationInstance(ResourceLocation location) {

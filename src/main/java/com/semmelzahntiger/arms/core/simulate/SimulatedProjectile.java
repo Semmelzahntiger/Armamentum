@@ -1,5 +1,8 @@
 package com.semmelzahntiger.arms.core.simulate;
 
+import com.semmelzahntiger.arms.core.simulate.chunks.SimulatedCollisionResult;
+import com.semmelzahntiger.arms.core.simulate.chunks.SimulationCollisionSystem;
+import com.semmelzahntiger.arms.helper.TraversalHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -9,19 +12,24 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
 import util.WorkInProgress;
 
+import java.util.Set;
+
 /**
  * Generic Base Class for any Simulated Projectile
  */
 @WorkInProgress
 public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
+    private int loadRadius = 2;
     private boolean reassemble = false;
+    private boolean loadChunks = false;
     private CompoundTag tag;
     private Vec3 currentSimulatedPosition;
     private Vec3 deltaMovement;
     private double gravity;
     private double drag;
     public SimulatedProjectile() {}
-    public SimulatedProjectile(CompoundTag tag, Vec3 lastPosition, Vec3 initialDeltaMovement, double gravity, double dragModifier) {
+    public SimulatedProjectile(CompoundTag tag, Vec3 lastPosition, Vec3 initialDeltaMovement, double gravity, double dragModifier, int loadRadius) {
+        this.loadRadius = loadRadius;
         this.tag = tag;
         this.currentSimulatedPosition = lastPosition;
         this.deltaMovement = initialDeltaMovement;
@@ -35,15 +43,31 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
      * @param level Level the original Projectile belonged to
      */
     public void onSimulationTick(ServerLevel level) {
-        if(level.isPositionEntityTicking(new BlockPos((int) currentSimulatedPosition.x, (int) currentSimulatedPosition.y, (int) currentSimulatedPosition.z))) {
-            signalReassemble();
+        if(shouldLoadChunks()) {
+            if(level.isPositionEntityTicking(BlockPos.containing(currentSimulatedPosition))) {
+                signalReassemble();
+            }
             return;
         }
+        Vec3 nextPosition = currentSimulatedPosition.add(deltaMovement);
+        Set<BlockPos> testingPositions = TraversalHelper.performRayVoxelTraversal(currentSimulatedPosition, nextPosition);
+        SimulatedCollisionResult result;
+        for (BlockPos testingPosition : testingPositions) {
+            result = SimulationCollisionSystem.simulateCollision(testingPosition, level);
+            if(result == SimulatedCollisionResult.UNKNOWN) {
+                return;
+            }
+            else if(result == SimulatedCollisionResult.HIT) {
+                signalChunkLoad();
+                return;
+            }
+        }
         currentSimulatedPosition = currentSimulatedPosition.add(deltaMovement);
-        deltaMovement = deltaMovement.add(0,-gravity, 0).scale(drag);
-        if(level.isPositionEntityTicking(new BlockPos((int) currentSimulatedPosition.x, (int) currentSimulatedPosition.y, (int) currentSimulatedPosition.z))) {
+        deltaMovement = deltaMovement.scale(drag).add(0, -gravity, 0);
+        if(level.isPositionEntityTicking(BlockPos.containing(currentSimulatedPosition))) {
             signalReassemble();
         }
+
     }
 
     /**
@@ -73,25 +97,35 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
     protected void signalReassemble() {
         reassemble = true;
     }
+    protected void signalChunkLoad() {
+        loadChunks = true;
+    }
 
     public boolean shouldReassemble() {
         return reassemble;
     }
+    public boolean shouldLoadChunks() {
+        return loadChunks;
+    }
+
+    public int getLoadRadius() {
+        return loadRadius;
+    }
 
     @Override
     public final CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
-        CompoundTag tag = new CompoundTag();
-        tag.put("projectile_tag", tag);
-        tag.putDouble("simulated_x", currentSimulatedPosition.x);
-        tag.putDouble("simulated_y", currentSimulatedPosition.y);
-        tag.putDouble("simulated_z", currentSimulatedPosition.z);
-        tag.putDouble("delta_x", deltaMovement.x);
-        tag.putDouble("delta_y", deltaMovement.y);
-        tag.putDouble("delta_z", deltaMovement.z);
-        tag.putDouble("gravity", gravity);
-        tag.putDouble("drag", drag);
-        saveAdditional(tag, provider);
-        return tag;
+        CompoundTag compoundTag = new CompoundTag();
+        compoundTag.put("projectile_tag", tag);
+        compoundTag.putDouble("simulated_x", currentSimulatedPosition.x);
+        compoundTag.putDouble("simulated_y", currentSimulatedPosition.y);
+        compoundTag.putDouble("simulated_z", currentSimulatedPosition.z);
+        compoundTag.putDouble("delta_x", deltaMovement.x);
+        compoundTag.putDouble("delta_y", deltaMovement.y);
+        compoundTag.putDouble("delta_z", deltaMovement.z);
+        compoundTag.putDouble("gravity", gravity);
+        compoundTag.putDouble("drag", drag);
+        saveAdditional(compoundTag, provider);
+        return compoundTag;
     }
     public void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
 
@@ -100,16 +134,16 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
     @Override
     public final void deserializeNBT(HolderLookup.@NotNull Provider provider, CompoundTag compoundTag) {
         this.tag = compoundTag.getCompound("projectile_tag");
-        double x = tag.getDouble("simulated_x");
-        double y = tag.getDouble("simulated_y");
-        double z = tag.getDouble("simulated_z");
+        double x = compoundTag.getDouble("simulated_x");
+        double y = compoundTag.getDouble("simulated_y");
+        double z = compoundTag.getDouble("simulated_z");
         this.currentSimulatedPosition = new Vec3(x,y,z);
-        double delta_x = tag.getDouble("delta_x");
-        double delta_y = tag.getDouble("delta_y");
-        double delta_z = tag.getDouble("delta_z");
+        double delta_x = compoundTag.getDouble("delta_x");
+        double delta_y = compoundTag.getDouble("delta_y");
+        double delta_z = compoundTag.getDouble("delta_z");
         this.deltaMovement = new Vec3(delta_x, delta_y, delta_z);
-        this.gravity = tag.getDouble("gravity");
-        this.drag = tag.getDouble("drag");
+        this.gravity = compoundTag.getDouble("gravity");
+        this.drag = compoundTag.getDouble("drag");
         loadAdditional(provider, compoundTag);
     }
     public void loadAdditional(HolderLookup.Provider provider, CompoundTag compoundTag) {

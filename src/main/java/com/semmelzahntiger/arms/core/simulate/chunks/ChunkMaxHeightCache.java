@@ -2,9 +2,9 @@ package com.semmelzahntiger.arms.core.simulate.chunks;
 
 import com.semmelzahntiger.arms.helper.Constants;
 import it.unimi.dsi.fastutil.longs.Long2ShortOpenHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -65,16 +65,17 @@ public class ChunkMaxHeightCache {
     public static void clearCache() {
         SERVER_CACHE.clear();
     }
-    public SimulatedCollisionResult testForCollision(Vec3 pos) {
-        // Floor, don't cast: (int) -0.5 is 0, which would be the wrong chunk
-        int chunkX = Mth.floor(pos.x) >> 4;
-        int chunkZ = Mth.floor(pos.z) >> 4;
-        short highestSectionHeight = getHighestSectionCoordinateOfChunk(chunkX, chunkZ);
+    public SimulatedCollisionResult testForCollision(Vec3 position) {
+        return testForCollision(BlockPos.containing(position));
+    }
+    public SimulatedCollisionResult testForCollision(BlockPos pos) {
+        ChunkPos chunkPos = new ChunkPos(pos);
+        short highestSectionHeight = getHighestSectionCoordinateOfChunk(chunkPos.x, chunkPos.z);
         SimulatedCollisionResult collisionResult;
         if(highestSectionHeight == Constants.UNINITIALIZED) {
             collisionResult = SimulatedCollisionResult.UNKNOWN;
         }
-        else if(pos.y < highestSectionHeight) {
+        else if(pos.getY() < highestSectionHeight) {
             collisionResult = SimulatedCollisionResult.HIT;
         }
         else {

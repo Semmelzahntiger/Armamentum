@@ -25,16 +25,28 @@ import java.util.concurrent.ConcurrentHashMap;
 @WorkInProgress
 public class SimulationManager extends SavedData {
     public static final String SAVED_DATA_ID = "simulation_manager";
+    private static final int REMOVAL_DEPTH = 64;
 
     public static final SavedData.Factory<SimulationManager> FACTORY =
             new SavedData.Factory<>(SimulationManager::new, SimulationManager::load, null);
     private final ConcurrentHashMap<UUID, SimulatedProjectile> simulatedProjectiles = new ConcurrentHashMap<>();
 
     public void simulateTick(ServerLevel level) {
+        if(simulatedProjectiles.isEmpty()) {
+            return;
+        }
+        setDirty();
         Iterator<SimulatedProjectile> iterator = simulatedProjectiles.values().iterator();
         while(iterator.hasNext()) {
             SimulatedProjectile projectile = iterator.next();
             projectile.onSimulationTick(level);
+            if(projectile.getReassemblyPosition().y < level.getMinBuildHeight() - REMOVAL_DEPTH) {
+                iterator.remove();
+                continue;
+            }
+            if(projectile.shouldLoadChunks()) {
+
+            }
             if(projectile.shouldReassemble()) {
                 iterator.remove();
                 reassembleEntity(level, projectile);
@@ -60,6 +72,7 @@ public class SimulationManager extends SavedData {
     }
     public void addSimulatedProjectile(UUID uuid, SimulatedProjectile simulatedProjectile) {
         simulatedProjectiles.put(uuid, simulatedProjectile);
+        setDirty();
     }
     public static SimulationManager get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY, SAVED_DATA_ID);
@@ -70,6 +83,10 @@ public class SimulationManager extends SavedData {
         ListTag list = new ListTag();
         for (Map.Entry<UUID, SimulatedProjectile> entry : simulatedProjectiles.entrySet()) {
             SimulatedProjectile value = entry.getValue();
+            if(!SimulationRegistry.isRegistered(value.getClass())) {
+                LogUtil.getLogger().error("Couldn't save simulated Projectile {}: {} isn't registered in the SimulationRegistry", entry.getKey(), value.getClass().getName());
+                continue;
+            }
             CompoundTag simulationTag = value.serializeNBT(provider);
             ResourceLocation location = SimulationRegistry.getRegistryLocation(value.getClass());
             simulationTag.putString("simulation_type", location.toString());
@@ -90,6 +107,10 @@ public class SimulationManager extends SavedData {
             String stringLocation = simulationTag.getString("simulation_type");
             UUID simulationUUID = simulationTag.getUUID("simulation_uuid");
             ResourceLocation resourceLocation = ResourceLocation.tryParse(stringLocation);
+            if(!SimulationRegistry.isRegistered(resourceLocation)) {
+                LogUtil.getLogger().error("Couldn't load simulated Projectile {}: Unknown Simulation Type {}", simulationUUID, stringLocation);
+                continue;
+            }
             SimulatedProjectile projectile = SimulationRegistry.getSimulationInstance(resourceLocation);
             projectile.deserializeNBT(provider, simulationTag);
             manager.addSimulatedProjectile(simulationUUID, projectile);

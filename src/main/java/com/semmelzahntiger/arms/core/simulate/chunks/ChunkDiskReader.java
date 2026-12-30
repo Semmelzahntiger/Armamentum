@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.phys.Vec3;
 import util.LogUtil;
 import util.Temporary;
 
@@ -61,7 +60,7 @@ public class ChunkDiskReader {
     /**
      * Collision with the estimated terrain. UNKNOWN if there is no estimate for the chunk.
      */
-    public SimulatedCollisionResult testEstimate(Vec3 position) {
+    public SimulatedCollisionResult testEstimate(BlockPos position) {
         return estimatedHeights.testForCollision(position);
     }
 

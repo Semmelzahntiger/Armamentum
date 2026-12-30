@@ -54,7 +54,7 @@ public class CheckCollision implements Command {
         BlockPos blockPos = BlockPos.containing(position);
         ChunkPos chunkPos = new ChunkPos(blockPos);
 
-        SimulatedCollisionResult result = SimulationCollisionSystem.simulateCollision(position, level);
+        SimulatedCollisionResult result = SimulationCollisionSystem.simulateCollision(blockPos, level);
         source.sendSuccess(() -> Component.literal(result + " at " + blockPos.toShortString() + " in chunk " + chunkPos), false);
 
         if(level.getChunkSource().getChunkNow(chunkPos.x, chunkPos.z) != null) {
@@ -65,7 +65,7 @@ public class CheckCollision implements Command {
             source.sendSuccess(() -> Component.literal("The chunk is being read from disk, run the command again. If it stays UNKNOWN, the read failed (see log).")
                     .withStyle(ChatFormatting.GRAY), false);
         }
-        else if(ChunkDiskReader.getReader(level).testEstimate(position) != SimulatedCollisionResult.UNKNOWN) {
+        else if(ChunkDiskReader.getReader(level).testEstimate(blockPos) != SimulatedCollisionResult.UNKNOWN) {
             source.sendSuccess(() -> Component.literal("This chunk was never generated, the result is a terrain estimate.")
                     .withStyle(ChatFormatting.GRAY), false);
         }
@@ -84,7 +84,7 @@ public class CheckCollision implements Command {
             String l2 = ChunkBlockHeightCache.getCache(level).describe(blockPos);
             source.sendSuccess(() -> Component.literal("L2: " + l2), false);
             // Never generated chunks aren't in L1-L3, their estimated heights are stored separately
-            if(ChunkDiskReader.getReader(level).testEstimate(position) != SimulatedCollisionResult.UNKNOWN) {
+            if(ChunkDiskReader.getReader(level).testEstimate(blockPos) != SimulatedCollisionResult.UNKNOWN) {
                 String estimate = ChunkDiskReader.getReader(level).describeEstimate(blockPos);
                 source.sendSuccess(() -> Component.literal("Estimate: " + estimate), false);
             }

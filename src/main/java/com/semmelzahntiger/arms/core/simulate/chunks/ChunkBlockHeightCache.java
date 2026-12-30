@@ -5,7 +5,6 @@ import com.semmelzahntiger.arms.helper.LRUCappedMap;
 import util.Temporary;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
@@ -118,25 +117,30 @@ public class ChunkBlockHeightCache {
         return text.toString();
     }
 
-    private short testForHeight(Vec3 position) {
-        int bx = Mth.floor(position.x);
-        int bz = Mth.floor(position.z);
-        ChunkPos pos = new ChunkPos(SectionPos.blockToSectionCoord(bx), SectionPos.blockToSectionCoord(bz));
-
-        short[] heights = cache.get(pos);
+    private short testForHeight(BlockPos position) {
+        short[] heights = cache.get(new ChunkPos(position));
         if (heights == null) {
             return Constants.UNINITIALIZED;
         }
-        int idx = (bx & 15) + (bz & 15) * 16;
+        int idx = (position.getX() & 15) + (position.getZ() & 15) * 16;
         return heights[idx];
     }
 
-    public SimulatedCollisionResult testForCollision(Vec3 position) {
-        return testForCollision(position, 0.0);
+    public SimulatedCollisionResult testForCollision(BlockPos position) {
+        short height = testForHeight(position);
+        if (height == Constants.UNINITIALIZED) {
+            return SimulatedCollisionResult.UNKNOWN;
+        }
+        return position.getY() < height ? SimulatedCollisionResult.HIT : SimulatedCollisionResult.MISS;
     }
 
+    public SimulatedCollisionResult testForCollision(Vec3 position) {
+        return testForCollision(BlockPos.containing(position));
+    }
+
+    // Takes a Vec3 because the exact height matters with a margin
     public SimulatedCollisionResult testForCollision(Vec3 position, double margin) {
-        short height = testForHeight(position);
+        short height = testForHeight(BlockPos.containing(position));
         if (height == Constants.UNINITIALIZED) {
             return SimulatedCollisionResult.UNKNOWN;
         }

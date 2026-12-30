@@ -75,7 +75,7 @@ public class CheckRayCollision implements Command {
         for (Map.Entry<ChunkPos, List<BlockPos>> entry : blocksByChunk.entrySet()) {
             SimulatedCollisionResult chunkResult = SimulatedCollisionResult.MISS;
             for (BlockPos blockPos : entry.getValue()) {
-                chunkResult = SimulationCollisionSystem.simulateCollision(Vec3.atLowerCornerOf(blockPos), level);
+                chunkResult = SimulationCollisionSystem.simulateCollision(blockPos, level);
                 if(chunkResult == SimulatedCollisionResult.HIT) {
                     hit = blockPos;
                 }
@@ -112,7 +112,7 @@ public class CheckRayCollision implements Command {
             result = "UNKNOWN: Gave up on " + unknownChunks.size() + " chunks, the first one is " + unknownChunks.getFirst() + " (see log)";
         }
         else if(hit != null) {
-            boolean estimated = ChunkDiskReader.getReader(level).testEstimate(Vec3.atLowerCornerOf(hit)) != SimulatedCollisionResult.UNKNOWN;
+            boolean estimated = ChunkDiskReader.getReader(level).testEstimate(hit) != SimulatedCollisionResult.UNKNOWN;
             result = "HIT at " + hit.toShortString() + " in chunk " + new ChunkPos(hit) + (estimated ? " (terrain estimate, never generated)" : "");
         }
         else {
