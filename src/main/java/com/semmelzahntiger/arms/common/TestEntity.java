@@ -34,6 +34,7 @@ public class TestEntity extends Entity implements OBBEntity, CTSEntity<TestEntit
 
     public TestEntity(EntityType<?> entityType, Level level) {
         super(entityType, level);
+        if(level.isClientSide) return;
         InstanceEventDistributor.register(this);
     }
 
@@ -48,11 +49,11 @@ public class TestEntity extends Entity implements OBBEntity, CTSEntity<TestEntit
     }
 
     @Override
-    public void remove(@NotNull RemovalReason reason) {
-        super.remove(reason);
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if(level().isClientSide()) return;
         InstanceEventDistributor.unregister(this);
     }
-
 
     @Override
     public void tick() {

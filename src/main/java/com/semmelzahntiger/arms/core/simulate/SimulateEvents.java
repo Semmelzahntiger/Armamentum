@@ -60,8 +60,6 @@ public class SimulateEvents {
             return;
         }
         MinecraftServer server = serverLevel.getServer();
-        server.getPlayerList().broadcastSystemMessage(Component.literal("Unloading Chunk at: " + levelChunk.getPos()), false);
-        LogUtil.getLogger().info("Unloading Chunk at: {}", levelChunk.getPos());
         ChunkMaxHeightCache chunkMaxHeightCache = ChunkMaxHeightCache.getCache(serverLevel);
         chunkMaxHeightCache.cacheFromLoadedChunk(levelChunk);
         ChunkBlockHeightCache chunkBlockHeightCache = ChunkBlockHeightCache.getCache(serverLevel);

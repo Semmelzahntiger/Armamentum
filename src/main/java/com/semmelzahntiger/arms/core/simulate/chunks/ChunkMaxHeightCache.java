@@ -10,6 +10,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import util.Temporary;
 import util.WorkInProgress;
 
 import java.util.Collection;
@@ -83,5 +84,15 @@ public class ChunkMaxHeightCache {
     }
     public Long2ShortOpenHashMap getSectionHeights() {
         return sectionHeights;
+    }
+    @Temporary
+    public String describe(ChunkPos pos) {
+        short cached = sectionHeights.get(pos.toLong());
+        String text = cached == UNINITIALIZED ? "not cached" : "max height " + cached;
+        // Loaded chunks don't use the cached value, see getHighestSectionCoordinateOfChunk
+        if(level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
+            text += ", but the chunk is loaded, so the query used the live value " + getHighestSectionCoordinateOfChunk(pos.x, pos.z);
+        }
+        return text;
     }
 }

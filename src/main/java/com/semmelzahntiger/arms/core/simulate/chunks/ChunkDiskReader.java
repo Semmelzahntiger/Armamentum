@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.phys.Vec3;
 import util.LogUtil;
+import util.Temporary;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -61,6 +63,11 @@ public class ChunkDiskReader {
      */
     public SimulatedCollisionResult testEstimate(Vec3 position) {
         return estimatedHeights.testForCollision(position);
+    }
+
+    @Temporary
+    public String describeEstimate(BlockPos pos) {
+        return estimatedHeights.describe(pos);
     }
 
     /**

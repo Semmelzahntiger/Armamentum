@@ -4,6 +4,7 @@ import com.semmelzahntiger.arms.helper.Constants;
 import com.semmelzahntiger.arms.helper.LRUCappedMap;
 import util.Temporary;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -96,6 +97,25 @@ public class ChunkBlockHeightCache {
     @Temporary
     public int getProcessesInQueue() {
         return cacheQueue.size();
+    }
+
+    /**
+     * Heights of all columns as seen from above: x to the right, z downwards
+     */
+    @Temporary
+    public String describe(BlockPos pos) {
+        short[] heights = cache.get(new ChunkPos(pos));
+        if (heights == null) return "not cached";
+
+        StringBuilder text = new StringBuilder("height at this column: " + heights[(pos.getX() & 15) + (pos.getZ() & 15) * 16]);
+        for (int z = 0; z < 16; z++) {
+            text.append('\n');
+            for (int x = 0; x < 16; x++) {
+                text.append(heights[x + z * 16]).append(' ');
+            }
+            text.append("| z ").append((pos.getZ() & ~15) + z);
+        }
+        return text.toString();
     }
 
     private short testForHeight(Vec3 position) {

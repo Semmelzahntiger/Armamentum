@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
+import util.Temporary;
 import util.WorkInProgress;
 
 import javax.annotation.Nullable;
@@ -49,6 +50,34 @@ public class ChunkBlockCache {
         CachedChunk chunk = cache.get(new ChunkPos(SectionPos.blockToSectionCoord(bx), SectionPos.blockToSectionCoord(bz)));
         if (chunk == null) return SimulatedCollisionResult.UNKNOWN;
         return chunk.isSolid(bx, by, bz) ? SimulatedCollisionResult.HIT : SimulatedCollisionResult.MISS;
+    }
+
+    /**
+     * All sections of the chunk, and the block layer at the height of the position as seen from above: x to the right,
+     * z downwards
+     */
+    @Temporary
+    public String describe(BlockPos pos) {
+        CachedChunk chunk = cache.get(new ChunkPos(pos));
+        if (chunk == null) return "not cached";
+
+        StringBuilder text = new StringBuilder("solid blocks per section (bottom to top):\n");
+        for (int i = 0; i < chunk.sections.length; i++) {
+            CachedSection section = chunk.sections[i];
+            text.append("[Y ").append(chunk.minSectionY + i).append(": ")
+                    .append(section.isEmpty() ? "EMPTY" : section.isFull() ? "FULL" : section.solidCount()).append("] ");
+        }
+        text.append("\nLayer y ").append(pos.getY()).append(" (# solid, - not solid, this block: X solid, O not solid):");
+        for (int z = 0; z < 16; z++) {
+            text.append('\n');
+            for (int x = 0; x < 16; x++) {
+                boolean solid = chunk.isSolid(x, pos.getY(), z);
+                boolean isPosition = x == (pos.getX() & 15) && z == (pos.getZ() & 15);
+                text.append(isPosition ? (solid ? 'X' : 'O') : (solid ? '#' : '-'));
+            }
+            text.append(" | z ").append((pos.getZ() & ~15) + z);
+        }
+        return text.toString();
     }
 
     public Collection<Map.Entry<ChunkPos, CachedChunk>> getCacheEntries() {
@@ -213,5 +242,14 @@ public class ChunkBlockCache {
         public boolean isEmpty() { return this == EMPTY; }
         public boolean isFull()  { return this == FULL; }
         public boolean isMixed() { return blockCache != null; }
+
+        @Temporary
+        public int solidCount() {
+            if (this == EMPTY) return 0;
+            if (this == FULL)  return 4096;
+            int count = 0;
+            for (long bits : blockCache) count += Long.bitCount(bits);
+            return count;
+        }
     }
 }

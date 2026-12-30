@@ -23,5 +23,6 @@ public class CommandRegister {
         registerCommand(new CheckCollision());
         registerCommand(new CheckRayCollision());
         registerCommand(new PrintChunkTraversal());
+        registerCommand(new ChunkPosOf());
     }
 }

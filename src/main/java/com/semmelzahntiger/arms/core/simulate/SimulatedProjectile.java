@@ -35,6 +35,10 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
      * @param level Level the original Projectile belonged to
      */
     public void onSimulationTick(ServerLevel level) {
+        if(level.isPositionEntityTicking(new BlockPos((int) currentSimulatedPosition.x, (int) currentSimulatedPosition.y, (int) currentSimulatedPosition.z))) {
+            signalReassemble();
+            return;
+        }
         currentSimulatedPosition = currentSimulatedPosition.add(deltaMovement);
         deltaMovement = deltaMovement.add(0,-gravity, 0).scale(drag);
         if(level.isPositionEntityTicking(new BlockPos((int) currentSimulatedPosition.x, (int) currentSimulatedPosition.y, (int) currentSimulatedPosition.z))) {
