@@ -1,5 +1,6 @@
 package com.semmelzahntiger.arms.core.simulate;
 
+import com.semmelzahntiger.arms.core.simulate.chunks.ChunkLoader;
 import com.semmelzahntiger.arms.core.simulate.chunks.SimulatedCollisionResult;
 import com.semmelzahntiger.arms.core.simulate.chunks.SimulationCollisionSystem;
 import com.semmelzahntiger.arms.helper.TraversalHelper;
@@ -10,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import util.WorkInProgress;
 
 import java.util.Set;
@@ -21,7 +23,9 @@ import java.util.Set;
 public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
     private int loadRadius = 2;
     private boolean reassemble = false;
-    private boolean loadChunks = false;
+    // Block the Projectile is about to hit, null while it's flying. Not saved, it finds the same hit again after loading
+    @Nullable
+    private BlockPos hitPosition = null;
     private CompoundTag tag;
     private Vec3 currentSimulatedPosition;
     private Vec3 deltaMovement;
@@ -39,17 +43,16 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
 
     /**
      * Ticks the simulated Projectile. Base Class simulates flight path with standard values.
-     * Todo: Check for collision to reassemble
      * @param level Level the original Projectile belonged to
      */
     public void onSimulationTick(ServerLevel level) {
         if(shouldLoadChunks()) {
-            if(level.isPositionEntityTicking(BlockPos.containing(currentSimulatedPosition))) {
+            if(ChunkLoader.isLineReady(level, currentSimulatedPosition, getNextPosition()) && ChunkLoader.isReady(level, Vec3.atCenterOf(hitPosition), getLoadRadius())) {
                 signalReassemble();
             }
             return;
         }
-        Vec3 nextPosition = currentSimulatedPosition.add(deltaMovement);
+        Vec3 nextPosition = getNextPosition();
         Set<BlockPos> testingPositions = TraversalHelper.performRayVoxelTraversal(currentSimulatedPosition, nextPosition);
         SimulatedCollisionResult result;
         for (BlockPos testingPosition : testingPositions) {
@@ -58,11 +61,11 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
                 return;
             }
             else if(result == SimulatedCollisionResult.HIT) {
-                signalChunkLoad();
+                signalChunkLoad(testingPosition);
                 return;
             }
         }
-        currentSimulatedPosition = currentSimulatedPosition.add(deltaMovement);
+        currentSimulatedPosition = nextPosition;
         deltaMovement = deltaMovement.scale(drag).add(0, -gravity, 0);
         if(level.isPositionEntityTicking(BlockPos.containing(currentSimulatedPosition))) {
             signalReassemble();
@@ -75,6 +78,13 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
      */
     public Vec3 getReassemblyPosition() {
         return currentSimulatedPosition;
+    }
+
+    /**
+     * @return Position after the next movement, ignoring any collision
+     */
+    public Vec3 getNextPosition() {
+        return currentSimulatedPosition.add(deltaMovement);
     }
 
     /**
@@ -97,15 +107,27 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
     protected void signalReassemble() {
         reassemble = true;
     }
-    protected void signalChunkLoad() {
-        loadChunks = true;
+
+    /**
+     * Stops the Projectile until the Chunks up to and around the hit are loaded
+     */
+    protected void signalChunkLoad(BlockPos hitPosition) {
+        this.hitPosition = hitPosition;
     }
 
     public boolean shouldReassemble() {
         return reassemble;
     }
     public boolean shouldLoadChunks() {
-        return loadChunks;
+        return hitPosition != null;
+    }
+
+    /**
+     * @return Block the Projectile is about to hit, null while it's flying
+     */
+    @Nullable
+    public BlockPos getHitPosition() {
+        return hitPosition;
     }
 
     public int getLoadRadius() {
@@ -124,6 +146,7 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
         compoundTag.putDouble("delta_z", deltaMovement.z);
         compoundTag.putDouble("gravity", gravity);
         compoundTag.putDouble("drag", drag);
+        compoundTag.putInt("load_radius", loadRadius);
         saveAdditional(compoundTag, provider);
         return compoundTag;
     }
@@ -144,6 +167,7 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
         this.deltaMovement = new Vec3(delta_x, delta_y, delta_z);
         this.gravity = compoundTag.getDouble("gravity");
         this.drag = compoundTag.getDouble("drag");
+        this.loadRadius = compoundTag.getInt("load_radius");
         loadAdditional(provider, compoundTag);
     }
     public void loadAdditional(HolderLookup.Provider provider, CompoundTag compoundTag) {

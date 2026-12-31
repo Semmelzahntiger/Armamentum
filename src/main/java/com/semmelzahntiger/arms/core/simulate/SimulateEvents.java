@@ -2,20 +2,24 @@ package com.semmelzahntiger.arms.core.simulate;
 
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkBlockCache;
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkBlockHeightCache;
+import com.semmelzahntiger.arms.core.simulate.chunks.ChunkCacheRefresher;
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkDiskReader;
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkMaxHeightCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.ChunkTicketLevelUpdatedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -63,14 +67,20 @@ public class SimulateEvents {
         if(!(level instanceof ServerLevel serverLevel) || !(chunk instanceof LevelChunk levelChunk)) {
             return;
         }
-        MinecraftServer server = serverLevel.getServer();
-        ChunkMaxHeightCache chunkMaxHeightCache = ChunkMaxHeightCache.getCache(serverLevel);
-        chunkMaxHeightCache.cacheFromLoadedChunk(levelChunk);
-        ChunkBlockHeightCache chunkBlockHeightCache = ChunkBlockHeightCache.getCache(serverLevel);
-        chunkBlockHeightCache.cacheFromLoadedChunk(levelChunk);
-        ChunkBlockCache chunkBlockCache = ChunkBlockCache.getCache(serverLevel);
-        chunkBlockCache.cacheFromLoadedChunk(levelChunk);
+        // Only copies it if the queue didn't get to it yet
+        ChunkCacheRefresher.getRefresher(serverLevel).refreshIfPending(levelChunk.getPos());
         ChunkDiskReader.getReader(serverLevel).onChunkChanged(levelChunk.getPos());
+    }
+    @SubscribeEvent
+    public static void onChunkTicketLevelUpdated(ChunkTicketLevelUpdatedEvent event) {
+        boolean wasLoaded = ChunkLevel.fullStatus(event.getOldTicketLevel()).isOrAfter(FullChunkStatus.FULL);
+        boolean isLoaded = ChunkLevel.fullStatus(event.getNewTicketLevel()).isOrAfter(FullChunkStatus.FULL);
+        if(!wasLoaded || isLoaded || event.getChunkHolder() == null) {
+            return;
+        }
+        if(event.getChunkHolder().getChunkIfPresentUnchecked(ChunkStatus.FULL) instanceof LevelChunk levelChunk) {
+            ChunkCacheRefresher.getRefresher(event.getLevel()).refreshLater(levelChunk);
+        }
     }
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Pre event) {
@@ -81,8 +91,8 @@ public class SimulateEvents {
         ChunkBlockHeightCache chunkBlockHeightCache = ChunkBlockHeightCache.getCache(serverLevel);
         chunkBlockHeightCache.tickProcessQueue();
         ChunkDiskReader.getReader(serverLevel).tickProcessQueue();
+        ChunkCacheRefresher.getRefresher(serverLevel).tick();
         SimulationManager manager = serverLevel.getDataStorage().get(SimulationManager.FACTORY, SimulationManager.SAVED_DATA_ID);
-        // null just means that nothing was ever simulated in this Level
         if(manager != null) {
             manager.simulateTick(serverLevel);
         }
@@ -93,6 +103,7 @@ public class SimulateEvents {
         ChunkMaxHeightCache.clearCache();
         ChunkBlockCache.clearCache();
         ChunkDiskReader.clearReaders();
+        ChunkCacheRefresher.clearRefreshers();
         LogUtil.getLogger().info("Server Stopped! Clearing Chunk Caches...");
     }
 }

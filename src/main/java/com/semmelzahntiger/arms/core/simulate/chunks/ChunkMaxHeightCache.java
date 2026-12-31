@@ -89,11 +89,6 @@ public class ChunkMaxHeightCache {
     @Temporary
     public String describe(ChunkPos pos) {
         short cached = sectionHeights.get(pos.toLong());
-        String text = cached == UNINITIALIZED ? "not cached" : "max height " + cached;
-        // Loaded chunks don't use the cached value, see getHighestSectionCoordinateOfChunk
-        if(level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
-            text += ", but the chunk is loaded, so the query used the live value " + getHighestSectionCoordinateOfChunk(pos.x, pos.z);
-        }
-        return text;
+        return cached == UNINITIALIZED ? "not cached" : "max height " + cached;
     }
 }

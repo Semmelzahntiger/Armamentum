@@ -58,7 +58,7 @@ public class CheckCollision implements Command {
         source.sendSuccess(() -> Component.literal(result + " at " + blockPos.toShortString() + " in chunk " + chunkPos), false);
 
         if(level.getChunkSource().getChunkNow(chunkPos.x, chunkPos.z) != null) {
-            source.sendSuccess(() -> Component.literal("Note: This chunk is loaded. The caches don't follow block changes in loaded chunks, so the result might be invalid.")
+            source.sendSuccess(() -> Component.literal("Note: This chunk is loaded, so the result comes from the real block. The caches aren't used and might be outdated.")
                     .withStyle(ChatFormatting.YELLOW), false);
         }
         else if(result == SimulatedCollisionResult.UNKNOWN) {

@@ -1,5 +1,6 @@
 package com.semmelzahntiger.arms.core.simulate;
 
+import com.semmelzahntiger.arms.core.simulate.chunks.ChunkLoader;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -45,7 +46,8 @@ public class SimulationManager extends SavedData {
                 continue;
             }
             if(projectile.shouldLoadChunks()) {
-
+                ChunkLoader.loadLine(level, projectile.getReassemblyPosition(), projectile.getNextPosition());
+                ChunkLoader.load(level, Vec3.atCenterOf(projectile.getHitPosition()), projectile.getLoadRadius());
             }
             if(projectile.shouldReassemble()) {
                 iterator.remove();

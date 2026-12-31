@@ -124,7 +124,7 @@ public class CheckRayCollision implements Command {
                 .filter(pos -> level.getChunkSource().getChunkNow(pos.x, pos.z) != null)
                 .count();
         if(loadedChunks > 0) {
-            source.sendSuccess(() -> Component.literal("Note: " + loadedChunks + " of the chunks are loaded. The caches don't follow block changes in loaded chunks, so the result might be invalid.")
+            source.sendSuccess(() -> Component.literal("Note: " + loadedChunks + " of the chunks are loaded, the real blocks were used there instead of the caches.")
                     .withStyle(ChatFormatting.YELLOW), false);
         }
     }

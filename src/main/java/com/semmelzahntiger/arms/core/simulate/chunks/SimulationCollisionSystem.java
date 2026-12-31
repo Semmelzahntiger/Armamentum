@@ -9,14 +9,13 @@ import util.LogUtil;
 
 public class SimulationCollisionSystem {
 
-    /**
-     * Checks if the block at this position is solid. A Projectile passes several blocks per tick, so check every one of
-     * them, see TraversalHelper.performRayVoxelTraversal.
-     * Main thread only. Returns UNKNOWN while the chunk is being read from disk, just call it again next tick.
-     * If the chunk was never generated, the result is an estimate that knows the terrain, but no trees or structures.
-     */
     public static SimulatedCollisionResult simulateCollision(BlockPos position, ServerLevel level) {
         ChunkPos chunkPos = new ChunkPos(position);
+        LevelChunk loadedChunk = level.getChunkSource().getChunkNow(chunkPos.x, chunkPos.z);
+        if(loadedChunk != null) {
+            return SolidTable.isSolid(loadedChunk.getBlockState(position)) ? SimulatedCollisionResult.HIT : SimulatedCollisionResult.MISS;
+        }
+        ChunkCacheRefresher.getRefresher(level).refreshIfPending(chunkPos);
         ChunkDiskReader diskReader = ChunkDiskReader.getReader(level);
         if(diskReader.isInFlight(chunkPos)) {
             return SimulatedCollisionResult.UNKNOWN;
@@ -24,13 +23,6 @@ public class SimulationCollisionSystem {
         SimulatedCollisionResult result = queryCaches(position, level);
         if(result != SimulatedCollisionResult.UNKNOWN) {
             return result;
-        }
-        LevelChunk loadedChunk = level.getChunkSource().getChunkNow(chunkPos.x, chunkPos.z);
-        if(loadedChunk != null) {
-            ChunkMaxHeightCache.getCache(level).cacheFromLoadedChunk(loadedChunk);
-            ChunkBlockHeightCache.getCache(level).cacheFromLoadedChunk(loadedChunk);
-            ChunkBlockCache.getCache(level).cacheFromLoadedChunk(loadedChunk);
-            return queryCaches(position, level);
         }
         SimulatedCollisionResult estimate = diskReader.testEstimate(position);
         if(estimate == SimulatedCollisionResult.UNKNOWN) {
