@@ -4,6 +4,7 @@ import com.semmelzahntiger.arms.Arms;
 import com.semmelzahntiger.arms.common.blocks.MG08Block;
 import com.semmelzahntiger.arms.common.blocks.MortarBlock;
 import com.semmelzahntiger.arms.common.blocks.MortarBlockExtension;
+import com.semmelzahntiger.arms.common.blocks.TickTestBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -20,5 +21,8 @@ public class BlockRegister {
     ));
     public static final DeferredHolder<Block, MortarBlockExtension> MORTAR_BLOCK_EXTENSION = BLOCK_REGISTER.register("mortar_extension", () -> new MortarBlockExtension(
             BlockBehaviour.Properties.of().noOcclusion()
+    ));
+    public static final DeferredHolder<Block, TickTestBlock> TICK_TEST_BLOCK = BLOCK_REGISTER.register("tick_test", () -> new TickTestBlock(
+            BlockBehaviour.Properties.of()
     ));
 }

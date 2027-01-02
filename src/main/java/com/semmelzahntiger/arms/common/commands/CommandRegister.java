@@ -24,5 +24,7 @@ public class CommandRegister {
         registerCommand(new CheckRayCollision());
         registerCommand(new PrintChunkTraversal());
         registerCommand(new ChunkPosOf());
+        registerCommand(new ChunkLoad());
+        registerCommand(new CreateSimulatedProjectile());
     }
 }

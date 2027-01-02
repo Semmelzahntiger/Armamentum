@@ -4,6 +4,7 @@ import com.semmelzahntiger.arms.Arms;
 import com.semmelzahntiger.arms.common.blockentities.MG08BlockEntity;
 import com.semmelzahntiger.arms.common.blockentities.MortarBlockEntity;
 import com.semmelzahntiger.arms.common.blockentities.MortarBlockEntityExtension;
+import com.semmelzahntiger.arms.common.blockentities.TickTestBlockEntity;
 import com.semmelzahntiger.arms.common.blocks.base.GunBaseBlock;
 import com.semmelzahntiger.arms.common.entities.MG08;
 import com.semmelzahntiger.arms.common.entities.Mortar;
@@ -35,6 +36,12 @@ public class BlockEntityRegister {
             "mortar_block_entity_extension",
             () -> BlockEntityType.Builder.of(
                     MortarBlockEntityExtension::new,BlockRegister.MORTAR_BLOCK_EXTENSION.get()
+            ).build(null)
+    );
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TickTestBlockEntity>> TICK_TEST_BE = BLOCK_ENTITY_REGISTER.register(
+            "tick_test_block_entity",
+            () -> BlockEntityType.Builder.of(
+                    TickTestBlockEntity::new, BlockRegister.TICK_TEST_BLOCK.get()
             ).build(null)
     );
 }

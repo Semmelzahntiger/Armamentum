@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "arms:block/tick_test"
+    }
+  }
+}

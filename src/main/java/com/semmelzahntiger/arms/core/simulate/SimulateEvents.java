@@ -24,16 +24,18 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import util.LogUtil;
-import util.WorkInProgress;
 
 import java.util.UUID;
 
-@WorkInProgress
 public class SimulateEvents {
+
+    /**
+     * Traces if an Entity is simulatable and under the right conditions, transfers to simulation mode
+     */
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Pre event) {
         Entity entity = event.getEntity();
-        if(!(entity instanceof SimulatableProjectile) || !(entity.level() instanceof ServerLevel level)) {
+        if(!(entity instanceof SimulatableProjectile) || !((SimulatableProjectile<?>) entity).shouldSimulate() || !(entity.level() instanceof ServerLevel level)) {
             return;
         }
         Vec3 nextPos = entity.position().add(entity.getDeltaMovement());
@@ -51,6 +53,7 @@ public class SimulateEvents {
         event.setCanceled(true);
         SimulationManager manager = SimulationManager.get(level);
         manager.addSimulatedProjectile(entityUUID, simulatedProjectile);
+        level.getServer().getPlayerList().broadcastSystemMessage(Component.literal("Projectile dematerialized into Simulation"), false);
     }
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
@@ -88,14 +91,10 @@ public class SimulateEvents {
         if(!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        ChunkBlockHeightCache chunkBlockHeightCache = ChunkBlockHeightCache.getCache(serverLevel);
-        chunkBlockHeightCache.tickProcessQueue();
         ChunkDiskReader.getReader(serverLevel).tickProcessQueue();
         ChunkCacheRefresher.getRefresher(serverLevel).tick();
-        SimulationManager manager = serverLevel.getDataStorage().get(SimulationManager.FACTORY, SimulationManager.SAVED_DATA_ID);
-        if(manager != null) {
-            manager.simulateTick(serverLevel);
-        }
+        SimulationManager manager = SimulationManager.get(serverLevel);
+        manager.simulateTick(serverLevel);
     }
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {

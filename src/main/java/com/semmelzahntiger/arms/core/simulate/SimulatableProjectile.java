@@ -6,10 +6,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import util.WorkInProgress;
 
-@WorkInProgress
 public interface SimulatableProjectile<T extends Entity> {
     default @NotNull SimulatedProjectile getSimulatedProjectile(T entity, CompoundTag compoundTag) {
-        return new SimulatedProjectile(compoundTag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 0.99f,2);
+        return new SimulatedProjectile(compoundTag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 1f,2);
     }
     @Nullable
     static SimulatedProjectile getDefaultSimulatedProjectile(Entity entity) {
@@ -18,6 +17,9 @@ public interface SimulatableProjectile<T extends Entity> {
         if(!success) {
             return null;
         }
-        return new SimulatedProjectile(tag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 0.99f,2);
+        return new SimulatedProjectile(tag, entity.position(), entity.getDeltaMovement(), entity.getGravity(), 1f,2);
+    }
+    default boolean shouldSimulate() {
+        return true;
     }
 }

@@ -4,6 +4,7 @@ import com.semmelzahntiger.arms.Arms;
 import com.semmelzahntiger.arms.common.TestEntity;
 import com.semmelzahntiger.arms.common.entities.MG08;
 import com.semmelzahntiger.arms.common.entities.Mortar;
+import com.semmelzahntiger.arms.common.entities.TestSimulatableProjectile;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -31,5 +32,13 @@ public class EntityRegister {
             "mortar",
             () -> EntityType.Builder.of(Mortar::new, MobCategory.MISC)
                     .build("mortar")
+    );
+    public static final DeferredHolder<EntityType<?>, EntityType<TestSimulatableProjectile>> TEST_SIMULATABLE_PROJECTILE = ENTITY_REGISTER.register(
+            "test_simulatable_projectile",
+            () -> EntityType.Builder.<TestSimulatableProjectile>of(TestSimulatableProjectile::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build("test_simulatable_projectile")
     );
 }

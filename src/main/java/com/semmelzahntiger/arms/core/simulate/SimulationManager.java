@@ -1,10 +1,12 @@
 package com.semmelzahntiger.arms.core.simulate;
 
 import com.semmelzahntiger.arms.core.simulate.chunks.ChunkLoader;
+import com.semmelzahntiger.arms.helper.Constants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -48,8 +50,10 @@ public class SimulationManager extends SavedData {
             if(projectile.shouldLoadChunks()) {
                 ChunkLoader.loadLine(level, projectile.getReassemblyPosition(), projectile.getNextPosition());
                 ChunkLoader.load(level, Vec3.atCenterOf(projectile.getHitPosition()), projectile.getLoadRadius());
+                level.getServer().getPlayerList().broadcastSystemMessage(Component.literal("Simulated Projectile Hit detected, loading chunks"), false);
             }
             if(projectile.shouldReassemble()) {
+                level.getServer().getPlayerList().broadcastSystemMessage(Component.literal("Simulated Projectile ready for reassembly."), false);
                 iterator.remove();
                 reassembleEntity(level, projectile);
             }
@@ -59,6 +63,7 @@ public class SimulationManager extends SavedData {
         CompoundTag tag = projectile.getProjectileTag();
         Vec3 reassemblyPosition = projectile.getReassemblyPosition();
         Vec3 reassemblyDeltaMovement = projectile.getDeltaMovement();
+        level.getServer().getPlayerList().broadcastSystemMessage(Component.literal("Reassembly Speed is: " + projectile.getDeltaMovement().toString()), false);
         Entity reassembledEntity = EntityType.loadEntityRecursive(tag, level, entity -> {
             entity.setPos(reassemblyPosition);
             entity.setDeltaMovement(reassemblyDeltaMovement);
@@ -71,6 +76,8 @@ public class SimulationManager extends SavedData {
         if(!level.tryAddFreshEntityWithPassengers(reassembledEntity)) {
             LogUtil.getLogger().error("Couldn't add reassembled Entity to Level");
         }
+        Vec3 pos = reassembledEntity.position();
+        level.getServer().getPlayerList().broadcastSystemMessage(Component.literal("Reassembled Entity at: " + pos.x() + " " + pos.y() + " " + pos.z()), false);
     }
     public void addSimulatedProjectile(UUID uuid, SimulatedProjectile simulatedProjectile) {
         simulatedProjectiles.put(uuid, simulatedProjectile);

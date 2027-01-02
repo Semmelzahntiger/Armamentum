@@ -43,7 +43,6 @@ public class ChunkCacheRefresher {
     }
 
     public void refresh(LevelChunk chunk) {
-        LogUtil.getLogger().info("Refreshing chunk {}", chunk.getPos());
         pending.remove(chunk.getPos());
         ChunkMaxHeightCache.getCache(level).cacheFromLoadedChunk(chunk);
         ChunkBlockHeightCache.getCache(level).cacheFromLoadedChunk(chunk);

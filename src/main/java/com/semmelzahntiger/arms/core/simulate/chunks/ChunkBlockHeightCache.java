@@ -30,7 +30,6 @@ public class ChunkBlockHeightCache {
     private static final Map<ServerLevel, ChunkBlockHeightCache> cacheMap = new HashMap<>();
 
     private final LRUCappedMap<ChunkPos, short[]> cache = new LRUCappedMap<>(512);
-    private final ConcurrentLinkedQueue<CacheData> cacheQueue = new ConcurrentLinkedQueue<>();
 
     private final ServerLevel level;
 
@@ -48,9 +47,6 @@ public class ChunkBlockHeightCache {
         cache.put(chunk.getPos(), heights);
     }
 
-    /**
-     * @param heights 256 exclusive column bounds, index x + z * 16. The cache takes ownership of the array.
-     */
     public void cacheHeights(ChunkPos pos, short[] heights) {
         cache.put(pos, heights);
     }
@@ -59,44 +55,6 @@ public class ChunkBlockHeightCache {
         cache.remove(pos);
     }
 
-    public void cacheChunkHeights(ChunkPos pos) {
-        final int minY = level.getMinBuildHeight();
-        final int bits = Mth.ceillog2(level.getHeight() + 1);
-
-        level.getChunkSource().chunkMap.read(pos)
-                .thenAccept(chunkOptional -> chunkOptional.ifPresent(chunkTag -> {
-                    if (chunkTag.getInt("DataVersion") != DATA_VER) return;
-                    if (!"minecraft:full".equals(chunkTag.getString("Status"))) return;
-
-                    CompoundTag heightmaps = chunkTag.getCompound("Heightmaps");
-                    if (!heightmaps.contains("WORLD_SURFACE", Tag.TAG_LONG_ARRAY)) return;
-
-                    long[] worldSurfaceHeightmap = heightmaps.getLongArray("WORLD_SURFACE");
-                    SimpleBitStorage storage = new SimpleBitStorage(bits, 256, worldSurfaceHeightmap);
-
-                    short[] heights = new short[256];
-                    for (int i = 0; i < 256; i++) {
-                        heights[i] = (short) (storage.get(i) + minY);
-                    }
-                    cacheQueue.add(new CacheData(pos, heights));
-                }))
-                .whenComplete((ignored, error) -> {
-                    if (error != null) LogUtil.getLogger().error("L1 read failed for {}", pos, error);
-                });
-    }
-
-    public void tickProcessQueue() {
-        CacheData cacheData;
-        while ((cacheData = cacheQueue.poll()) != null) {
-            cache.put(cacheData.pos, cacheData.heightData);
-        }
-    }
-
-
-    @Temporary
-    public int getProcessesInQueue() {
-        return cacheQueue.size();
-    }
 
     /**
      * Heights of all columns as seen from above: x to the right, z downwards
@@ -151,9 +109,6 @@ public class ChunkBlockHeightCache {
         return cache.entrySet();
     }
 
-    public Collection<ChunkPos> getCachedPositions() {
-        return cache.keySet();
-    }
 
     public static ChunkBlockHeightCache getCache(ServerLevel level) {
         return cacheMap.computeIfAbsent(level, ChunkBlockHeightCache::new);
@@ -166,6 +121,4 @@ public class ChunkBlockHeightCache {
     public static void clearCache() {
         cacheMap.clear();
     }
-
-    private record CacheData(ChunkPos pos, short[] heightData) {}
 }

@@ -31,6 +31,7 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
     private Vec3 deltaMovement;
     private double gravity;
     private double drag;
+    // Used for Registration
     public SimulatedProjectile() {}
     public SimulatedProjectile(CompoundTag tag, Vec3 lastPosition, Vec3 initialDeltaMovement, double gravity, double dragModifier, int loadRadius) {
         this.loadRadius = loadRadius;
@@ -130,9 +131,16 @@ public class SimulatedProjectile implements INBTSerializable<CompoundTag> {
         return hitPosition;
     }
 
+
+    /**
+     * @return The Chunk Radius to be loaded at the impact location
+     */
     public int getLoadRadius() {
         return loadRadius;
     }
+
+
+
 
     @Override
     public final CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
